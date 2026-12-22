@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="assets/hero.svg" alt="lalafo-parser — apartment ads from lalafo.kg, in Telegram" width="100%">
+  <img src="assets/hero.svg" alt="lalafo-parser — house rental ads from lalafo.kg, in Telegram" width="100%">
 </p>
 
 <p align="center">
-  <b>A Node.js bot that collects apartment ads from lalafo.kg<br>and is controlled through Telegram.</b><br>
+  <b>A Node.js bot that collects house rental ads from lalafo.kg<br>and is controlled through Telegram.</b><br>
   <sub>Node.js · node-telegram-bot-api · got-scraping · Playwright · ExcelJS</sub>
 </p>
 
@@ -11,7 +11,7 @@
 
 ## ✨ Features
 
-- 🏠 **Categories:** rent, sale, buy and wanted apartments
+- 🏠 **Categories:** house rent, long-term house rent and daily house rent (no sale)
 - 🗺️ **City picker:** a paged menu built from `locations.json`
 - 💬 **One self-updating menu message:** no chat spam
 - 📄 **HTML report:** the found ads are saved to a file

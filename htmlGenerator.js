@@ -77,7 +77,7 @@ function saveToHtml(items) {
     <html lang="ru">
     <head>
         <meta charset="UTF-8">
-        <title>Lalafo Export Report</title>
+        <title>Lalafo: аренда домов</title>
         <style>
             body { font-family: -apple-system, system-ui, sans-serif; background: #f4f7f9; margin: 20px; color: #333; }
             h2 { color: #2c3e50; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
@@ -94,7 +94,7 @@ function saveToHtml(items) {
         </style>
     </head>
     <body>
-        <h2>📊 Отчет по недвижимости (Всего объявлений: ${items.length})</h2>
+        <h2>📊 Отчет по аренде домов (Всего объявлений: ${items.length})</h2>
         <table>
             <thead>
                 <tr>

@@ -10,11 +10,11 @@ const token = process.env.TELEGRAM_TOKEN;
 const bot = new TelegramBot(token, { polling: true });
 
 // --- НАСТРОЙКИ ---
+// Только аренда домов (продажа не парсится)
 const CATEGORIES = {
-    'cat_rent': { id: 2044, name: 'Аренда квартир' },
-    'cat_sell': { id: 2032, name: 'Продажа квартир' },
-    'cat_buy':  { id: 2035, name: 'Куплю квартиру' },
-    'cat_take': { id: 2046, name: 'Сниму квартиру' }
+    'cat_house_rent': { id: 2032, name: 'Аренда домов' },
+    'cat_house_long': { id: 2033, name: 'Долгосрочная аренда домов' },
+    'cat_house_day':  { id: 2034, name: 'Аренда домов посуточно' }
 };
 
 // Константы для пагинации городов
@@ -118,8 +118,9 @@ const keyboards = {
     },
     realEstate: {
         inline_keyboard: [
-            [{ text: "🔑 Аренда", callback_data: "cat_rent" }, { text: "🏠 Продажа", callback_data: "cat_sell" }],
-            [{ text: "💰 Куплю", callback_data: "cat_buy" }, { text: "🙋‍♂️ Сниму", callback_data: "cat_take" }],
+            [{ text: "🏠 Аренда домов", callback_data: "cat_house_rent" }],
+            [{ text: "📆 Долгосрочная аренда", callback_data: "cat_house_long" }],
+            [{ text: "🌙 Посуточная аренда", callback_data: "cat_house_day" }],
             [{ text: "🔙 Назад", callback_data: "menu_search" }]
         ]
     },
@@ -164,7 +165,7 @@ bot.on('callback_query', async (query) => {
         }
 
         else if (data === 'type_real_estate' || data === 'nav_categories') {
-            await bot.editMessageText("🏢 Выберите тип сделки:", {
+            await bot.editMessageText("🏠 Выберите тип аренды домов:", {
                 chat_id: chatId, message_id: msgId, reply_markup: keyboards.realEstate
             });
         }
