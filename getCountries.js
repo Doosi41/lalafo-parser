@@ -1,52 +1,34 @@
+// getCountries.js — разовая утилита: скачать список городов Кыргызстана с API Lalafo
 const fs = require('fs');
 
 async function downloadCities() {
-    console.log("📡 Подключаюсь к API Lalafo для сбора городов...");
-    
-    try {
-        // Динамический импорт got-scraping
-        const { gotScraping } = await import('got-scraping');
+    console.log('📡 Подключаюсь к API Lalafo для сбора городов...');
 
-        const response = await gotScraping({
-            url: 'https://lalafo.kg/api/proxy/v3/countries/12/cities', // 12 - ID Кыргызстана
-            method: 'GET',
-            responseType: 'json',
+    try {
+        const response = await fetch('https://lalafo.kg/api/proxy/v3/countries/12/cities', {
             headers: {
-                'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
                 'Country-Id': '12',
                 'Language-Id': '2'
             }
         });
 
-        if (Array.isArray(response.body)) {
-            const cities = response.body.map(city => ({
-                id: city.id,
-                name: city.name
-            }));
+        const data = await response.json();
+        const list = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
 
-            // Сортируем по алфавиту для удобства
-            cities.sort((a, b) => a.name.localeCompare(b.name));
-
-            // Сохраняем в файл
-            fs.writeFileSync('cities_list.json', JSON.stringify(cities, null, 2));
-            
-            console.log(`✅ Успех! Собрано ${cities.length} населенных пунктов.`);
-            console.log("📁 Список сохранен в файл: cities_list.json");
-            
-            // Выведем топовые города для проверки
-            const topCities = ["Бишкек", "Ош", "Арашан", "Кара-Балта"];
-            console.log("\nПроверка популярных ID:");
-            cities.forEach(c => {
-                if (topCities.includes(c.name)) {
-                    console.log(`📍 ${c.name}: ${c.id}`);
-                }
-            });
-
-        } else {
-            console.error("❌ Сервер вернул пустой список или ошибку.");
+        if (list.length === 0) {
+            console.error('❌ Сервер вернул пустой список или ошибку.');
+            return;
         }
+
+        const cities = list
+            .map(city => ({ id: city.id, name: city.name }))
+            .sort((a, b) => a.name.localeCompare(b.name));
+
+        fs.writeFileSync('locations.json', JSON.stringify(cities, null, 2), 'utf8');
+        console.log(`✅ Успех! Собрано ${cities.length} населенных пунктов. Файл: locations.json`);
     } catch (error) {
-        console.error("❌ Ошибка запроса:", error.message);
+        console.error('❌ Ошибка запроса:', error.message);
     }
 }
 

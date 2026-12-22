@@ -1,50 +1,123 @@
-<p align="center">
-  <img src="assets/hero.svg" alt="lalafo-parser — house rental ads from lalafo.kg, in Telegram" width="100%">
-</p>
+# lalafo-parser (Vercel)
 
-<p align="center">
-  <b>A Node.js bot that collects house rental ads from lalafo.kg<br>and is controlled through Telegram.</b><br>
-  <sub>Node.js · node-telegram-bot-api · got-scraping · Playwright · ExcelJS</sub>
-</p>
+Парсер аренды домов с lalafo.kg для Vercel. Ноль зависимостей — только Node.js 20+ и встроенный `fetch`.
 
-<br>
+## Что умеет
 
-## ✨ Features
+- 🏠 **Категории:** аренда домов (2032), долгосрочная аренда (2033), посуточная аренда (2034). Продажа не парсится.
+- 💬 **Telegram-бот на вебхуке:** меню, выбор категории и города, отчёт HTML-документом в чат.
+- 📄 **Веб-отчёт на главной:** `https://<проект>.vercel.app/?category=2032&city=103184`
+- 🔌 **JSON API для сайта:** `GET /api/ads?category=2032&city=103184&pages=2`
+- ⏰ **Cron:** раз в сутки проверяет новые объявления и присылает их в Telegram.
 
-- 🏠 **Categories:** house rent, long-term house rent and daily house rent (no sale)
-- 🗺️ **City picker:** a paged menu built from `locations.json`
-- 💬 **One self-updating menu message:** no chat spam
-- 📄 **HTML report:** the found ads are saved to a file
-- 🧠 **Memory:** ads already seen are skipped (`seen_ids.json`)
+## Деплой на Vercel
 
-## ⚡ Quick start
+1. Запушьте репозиторий в GitHub.
+2. Vercel → **Add New Project** → импорт `Doosi41/lalafo-parser`. Framework: **Other**. Build command и Install command оставьте пустыми.
+3. В **Environment Variables** добавьте `TELEGRAM_TOKEN` (обязательно для бота) и `TELEGRAM_CHAT_ID` (для cron). Остальные переменные — по желанию, см. `.env.example`.
+4. Нажмите **Deploy**.
+5. Подключите вебхук Telegram (один раз):
 
 ```bash
-git clone https://github.com/Doosi41/lalafo-parser.git && cd lalafo-parser
-npm install
-echo "TELEGRAM_TOKEN=your_bot_token" > .env   # token from @BotFather
+curl "https://api.telegram.org/bot<ТОКЕН>/setWebhook?url=https://<проект>.vercel.app/api/telegram"
+```
+
+Если задан `TELEGRAM_WEBHOOK_SECRET`, добавьте в конец `&secret_token=<секрет>`.
+6. Проверьте: `https://<проект>.vercel.app/` — должна открыться таблица объявлений.
+7. Cron из `vercel.json` запускается ежедневно в 06:00 UTC (12:00 по Бишкеку). На плане Hobby это 1 запуск в день.
+
+## Локальный запуск
+
+```bash
+cp .env.example .env
 node index.js
 ```
 
-## 🗂️ Files
+Откройте http://127.0.0.1:3000/
 
-| File | What it does |
+## API
+
+### `GET /api/ads`
+
+| Параметр | По умолчанию | Описание |
+|:--|:--|:--|
+| `category` | `2032` | 2032 — аренда домов, 2033 — долгосрочная, 2034 — посуточно |
+| `city` | `103184` | ID города из `locations.json`; `all` — весь Кыргызстан |
+| `pages` | `1` | от 1 до 5 страниц |
+| `key` | — | если задан `PARSER_API_KEY` (или заголовок `x-api-key`) |
+
+Ответ:
+
+```json
+{
+  "ok": true,
+  "category": 2032,
+  "city": "103184",
+  "count": 40,
+  "items": [
+    {
+      "id": 59044269,
+      "title": "100 м², 3 комнаты",
+      "price": 45000,
+      "currency": "KGS",
+      "city": "Бишкек",
+      "url": "https://lalafo.kg/...",
+      "phones": ["+996..."],
+      "description": "...",
+      "username": "...",
+      "created_time": 1770000000,
+      "updated_time": 1770000000,
+      "images": [{ "original": "...", "thumbnail": "..." }]
+    }
+  ]
+}
+```
+
+### Остальные адреса
+
+| Адрес | Что делает |
 |:--|:--|
-| `index.js` | The Telegram bot and its menus |
-| `api.js` | Requests to the lalafo.kg search API |
-| `browser.js` | Gets fresh cookies with a browser |
-| `htmlGenerator.js` | Builds the HTML report |
-| `state.js` | Keeps the list of seen ads |
-| `config.js`, `locations.json` | Settings and cities |
+| `/` | HTML-отчёт (параметры `category`, `city`, `pages`) |
+| `/api/telegram` | Вебхук Telegram (POST) |
+| `/api/cron` | Проверка новых объявлений и отправка в Telegram (GET) |
 
-## ⚠️ Notes
+## Переменные окружения
 
-- Be polite to the website: do not send many requests in a short time and follow its terms of use.
-- Ads contain personal data such as phone numbers. Do not publish the reports or `seen_ids.json`; they are in `.gitignore`.
-- Never commit `.env`.
+| Переменная | Нужна | Что делает |
+|:--|:--|:--|
+| `TELEGRAM_TOKEN` | для бота | Токен из @BotFather |
+| `TELEGRAM_CHAT_ID` | для cron | Чат для ежедневных уведомлений |
+| `TELEGRAM_WEBHOOK_SECRET` | нет | Секрет вебхука Telegram |
+| `CRON_SECRET` | нет | Защита `/api/cron` |
+| `SITE_URL` | нет | Адрес для ссылки на отчёт (по умолчанию адрес Vercel) |
+| `PARSER_API_KEY` | нет | Ключ для `/api/ads` и `/` |
+| `LALAFO_COOKIE` | нет | Куки Lalafo, если сайт начнёт блокировать |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | нет | Vercel KV / Upstash Redis для памяти просмотренных объявлений |
+| `SEARCH_PAGES` | нет | Сколько страниц качать по кнопке поиска (по умолчанию 3) |
+| `CRON_CATEGORIES` | нет | Категории для cron через запятую (по умолчанию `2032`) |
+| `CRON_CITY_ID` | нет | Город для cron (по умолчанию `103184`, `all` — весь Кыргызстан) |
+| `CRON_WINDOW_HOURS` | нет | За сколько часов брать новые объявления (по умолчанию 24) |
+| `CRON_MAX_ADS` | нет | Максимум объявлений за один запуск cron (по умолчанию 10) |
 
-<br>
+## Файлы
 
-<p align="center">
-  <sub>Stay hungry. Stay foolish.</sub>
-</p>
+| Файл | Что делает |
+|:--|:--|
+| `api/report.js` | HTML-отчёт на главной |
+| `api/ads.js` | JSON API |
+| `api/telegram.js` | Вебхук Telegram-бота |
+| `api/cron.js` | Ежедневная проверка новых объявлений |
+| `lalafo.js` | Запросы к API Lalafo через `fetch` |
+| `telegram.js` | Меню и сообщения бота |
+| `htmlGenerator.js` | Сборка HTML-отчёта |
+| `state.js` | Память просмотренных ID (память функции или Redis) |
+| `config.js`, `locations.json` | Настройки и города |
+| `vercel.json` | Маршруты, лимит времени, расписание cron |
+| `index.js` | Локальный сервер для разработки |
+
+## Заметки
+
+- Браузер (Playwright) больше не нужен: парсер ходит в API Lalafo обычными HTTP-запросами.
+- Если Lalafo начнёт отвечать 403/417, задайте `LALAFO_COOKIE`.
+- Будьте вежливы к сайту: не шлите много запросов подряд.
+- В объявлениях есть личные данные (телефоны). Не публикуйте отчёты и не коммитьте `.env`.

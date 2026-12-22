@@ -1,21 +1,18 @@
 {
   "name": "lalafo-parser",
-  "version": "1.0.0",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Lalafo house rental parser: Telegram bot webhook, HTML report, JSON API and daily cron on Vercel",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "node index.js",
+    "start": "node index.js",
+    "check": "node --check index.js && node --check lalafo.js && node --check telegram.js && node --check htmlGenerator.js && node --check state.js && node --check api/ads.js && node --check api/report.js && node --check api/telegram.js && node --check api/cron.js"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
-  "description": "",
-  "dependencies": {
-    "dotenv": "^17.2.4",
-    "exceljs": "^4.4.0",
-    "got-scraping": "^4.1.3",
-    "node-telegram-bot-api": "^0.67.0",
-    "playwright": "^1.58.2",
-    "playwright-extra": "^4.3.6",
-    "puppeteer-extra-plugin-stealth": "^2.11.2"
-  }
+  "license": "ISC"
 }

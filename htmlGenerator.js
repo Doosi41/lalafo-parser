@@ -1,86 +1,81 @@
-// htmlGenerator.js
+// htmlGenerator.js — собирает HTML-отчет по объявлениям Lalafo
 const fs = require('fs');
+
+const HTML_ESCAPE = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => HTML_ESCAPE[ch]);
+}
+
+function formatDate(ts) {
+    if (!ts) return '-';
+    return new Date(ts * 1000).toLocaleString('ru-RU', {
+        timeZone: 'Asia/Bishkek',
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+    });
+}
 
 /**
  * Генерирует HTML-отчет на основе массива объявлений Lalafo
- * @param {Array} items - Список объектов объявлений из API
- * @returns {string} - Имя созданного файла
+ * @param {Array} items - нормализованные объявления
+ * @param {object} options - { subtitle: 'Аренда домов · Бишкек' }
+ * @returns {string} HTML-страница
  */
-function saveToHtml(items) {
-    const fileName = 'lalafo_report.html';
-    
-    // Формируем строки таблицы
-    const rows = items.map((item, index) => {
-        const user = item.user || {};
-        
-        // --- Логика сбора телефонов ---
-        const phones = [];
-        // 1. Основной мобильный из корня (как в твоем примере JSON)
-        if (item.mobile) phones.push(item.mobile);
-        
-        // 2. Дополнительные контакты из бизнес-профиля (если есть)
-        const businessContacts = user.business?.features?.contact_phones?.model?.contacts || [];
-        businessContacts.forEach(c => {
-            if (c.phone && !phones.includes(c.phone)) {
-                phones.push(c.phone);
-            }
-        });
+function buildHtml(items, options = {}) {
+    const subtitle = options.subtitle
+        ? `<p class="sub">${esc(options.subtitle)} · обновлено ${esc(formatDate(Math.floor(Date.now() / 1000)))}</p>`
+        : '';
 
-        // Распределяем по колонкам
+    const rows = items.map((item, index) => {
+        const phones = item.phones || [];
         const p1 = phones[0] || '-';
         const p2 = phones[1] || '-';
         const p3 = phones[2] || '-';
         const p4 = phones[3] || '-';
 
-        // --- Обработка даты (перевод из UNIX в читаемый формат Бишкека) ---
-        const formatDate = (ts) => {
-            if (!ts) return '-';
-            return new Date(ts * 1000).toLocaleString('ru-RU', { 
-                timeZone: 'Asia/Bishkek',
-                day: '2-digit', month: '2-digit', year: 'numeric',
-                hour: '2-digit', minute: '2-digit'
-            });
-        };
-
-        // --- Изображение ---
-        const photoUrl = item.images && item.images.length > 0 
-            ? item.images[0].thumbnail_url 
-            : 'https://via.placeholder.com/100?text=No+Photo';
+        const photoUrl = item.images && item.images[0] ? item.images[0].thumbnail : '';
+        const url = item.url || '#';
 
         return `
         <tr>
             <td>${index + 1}</td>
-            <td><code>${item.id}</code></td>
+            <td><code>${esc(item.id)}</code></td>
             <td>
-                <a href="https://lalafo.kg${item.url}" target="_blank">
-                    <img src="${photoUrl}" width="80" alt="photo"><br>
+                <a href="${esc(url)}" target="_blank" rel="noopener">
+                    ${photoUrl ? `<img src="${esc(photoUrl)}" width="80" alt="photo" loading="lazy"><br>` : ''}
                     🔗 Ссылка
                 </a>
             </td>
-            <td class="phone"><b>${p1}</b></td>
-            <td>${p2}</td>
-            <td>${p3}</td>
-            <td>${p4}</td>
-            <td><b>${item.title || '-'}</b></td>
-            <td class="price">${item.price || '0'} ${item.currency || ''}</td>
-            <td><div class="desc">${(item.description || '').replace(/\n/g, '<br>')}</div></td>
-            <td>${item.city || '-'}</td>
-            <td>${user.username || '-'}</td>
-            <td>${formatDate(item.created_time)}</td>
-            <td>${formatDate(item.updated_time)}</td>
+            <td class="phone"><b>${esc(p1)}</b></td>
+            <td>${esc(p2)}</td>
+            <td>${esc(p3)}</td>
+            <td>${esc(p4)}</td>
+            <td><b>${esc(item.title || '-')}</b></td>
+            <td class="price">${esc(item.price || '0')} ${esc(item.currency || '')}</td>
+            <td><div class="desc">${esc(item.description || '').replace(/\n/g, '<br>')}</div></td>
+            <td>${esc(item.city || '-')}</td>
+            <td>${esc(item.username || '-')}</td>
+            <td>${esc(formatDate(item.created_time))}</td>
+            <td>${esc(formatDate(item.updated_time))}</td>
         </tr>`;
     }).join('');
 
-    // Полный HTML шаблон
-    const htmlContent = `
-    <!DOCTYPE html>
+    const emptyRow = items.length === 0
+        ? '<tr><td colspan="14" style="text-align:center;padding:30px;color:#888">Объявлений не найдено</td></tr>'
+        : '';
+
+    return `<!DOCTYPE html>
     <html lang="ru">
     <head>
         <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Lalafo: аренда домов</title>
         <style>
             body { font-family: -apple-system, system-ui, sans-serif; background: #f4f7f9; margin: 20px; color: #333; }
-            h2 { color: #2c3e50; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+            h2 { color: #2c3e50; border-bottom: 2px solid #007bff; padding-bottom: 10px; margin-bottom: 5px; }
+            .sub { margin: 0 0 15px; color: #666; font-size: 14px; }
+            .wrap { overflow-x: auto; }
             table { width: 100%; border-collapse: collapse; background: white; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden; }
             th { background: #007bff; color: white; padding: 12px 10px; text-align: left; font-size: 13px; white-space: nowrap; }
             td { border-bottom: 1px solid #eee; padding: 10px; font-size: 13px; vertical-align: top; }
@@ -95,6 +90,8 @@ function saveToHtml(items) {
     </head>
     <body>
         <h2>📊 Отчет по аренде домов (Всего объявлений: ${items.length})</h2>
+        ${subtitle}
+        <div class="wrap">
         <table>
             <thead>
                 <tr>
@@ -115,21 +112,24 @@ function saveToHtml(items) {
                 </tr>
             </thead>
             <tbody>
-                ${rows}
+                ${rows}${emptyRow}
             </tbody>
         </table>
+        </div>
     </body>
     </html>`;
+}
 
-    // Запись в файл
+// Локальное сохранение отчета в файл (для запуска вне Vercel)
+function saveToHtml(items, fileName = 'lalafo_report.html') {
     try {
-        fs.writeFileSync(fileName, htmlContent);
+        fs.writeFileSync(fileName, buildHtml(items), 'utf8');
         console.log(`✅ Отчет успешно сохранен в файл: ${fileName}`);
         return fileName;
     } catch (err) {
-        console.error("❌ Ошибка при сохранении HTML:", err);
+        console.error('❌ Ошибка при сохранении HTML:', err);
         return null;
     }
 }
 
-module.exports = { saveToHtml };
+module.exports = { buildHtml, saveToHtml, esc, formatDate };
